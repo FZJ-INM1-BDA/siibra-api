@@ -199,6 +199,8 @@ def all_features(*, space_id: str, parcellation_id: str, region_id: str, type: s
         span.set_attribute("siibra_api.feature.count", len(features))
         re_features = []
         for f in features:
+            if "deprecated" in f.name.lower():
+                continue
             try:
                 re_features.append(
                     instance_to_model(f, detail=False).dict()
@@ -228,6 +230,8 @@ def many_feature_from_ids(*, feature_ids: list[str]):
     for feature_id in feature_ids:
         try:
             feature = siibra.features.Feature.get_instance_by_id(feature_id)
+            if "deprecated" in feature.name.lower():
+                continue
             return_arr.append(instance_to_model(feature, detail=False).dict())
         except Exception as e:
             logger.warning(f"Cannot parse {feature_id} {str(e)}. Skipping")

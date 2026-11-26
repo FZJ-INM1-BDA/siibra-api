@@ -24,5 +24,9 @@ def map_to_model(map: Map, super_model_dict={}, detail=False, **kwargs) -> MapMo
             for regionname, mapindex in map._indices.items()
         } if detail else {},
         volumes=[instance_to_model(v, detail=detail, **kwargs) for v in map.volumes] if detail else [],
-        # affine=map.affine.tolist()
+        # affine=map.affine.tolist(),
+        aggregation={
+            "id": map.aggregation.id,
+            "name": map.aggregation.name,
+        } if map.aggregation else None
     )

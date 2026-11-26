@@ -19,9 +19,9 @@ def cortical_profile_to_model(pr: CorticalProfile, detail=False, super_model_dic
     return SiibraCorticalProfileModel(
         **super_model_dict,
         unit=pr.unit,
-        boundary_positions={
-            "-".join([str(bound) for bound in boundary]): val
-            for boundary, val in pr.boundary_positions.items()
-        },
-        boundaries_mapped=pr.boundaries_mapped,
+        # boundary_positions={
+        #     "-".join([str(bound) for bound in boundary]): val
+        #     for boundary, val in pr.boundary_positions.items()
+        # },
+        # boundaries_mapped=pr.boundaries_mapped,
     )
