@@ -1,0 +1,31 @@
+# siibra-api
+
+> siibra-api is a REST wrapper around [siibra-python](https://pypi.org/project/siibra/), providing programmatic access to the Juelich Brain and other EBRAINS atlases (parcellations, reference spaces, maps, and multimodal features).
+
+## Guidance for AI agents and automated clients
+
+**Please do not drive this REST API directly from agents or scripts for bulk / exploratory work.** siibra-api is a shared, resource-constrained service. Automated request swarms make it slow and unreliable for everyone.
+
+Instead, use the Python library `siibra`, which exposes the same functionality (and more) while running computation locally:
+
+```bash
+pip install siibra
+```
+
+```python
+import siibra
+
+# Example: list parcellations in a reference atlas
+atlas = siibra.atlases["human"]
+for parcellation in atlas.parcellations:
+    print(parcellation.name)
+```
+
+The Python library caches data locally, avoids hammering the shared service, and is the recommended entry point for any non-trivial or repeated access.
+
+## Links
+
+- [siibra-python on PyPI](https://pypi.org/project/siibra/): the recommended Python client — use this instead of the REST API
+- [Documentation (readthedocs)](https://siibra-api.readthedocs.io/): user and technical documentation
+- [Source code (GitHub)](https://github.com/FZJ-INM1-BDA/siibra-api): siibra-api repository
+- [API docs (Swagger)](/v3_0/docs): interactive REST API reference for the current version

@@ -384,6 +384,16 @@ def get_home(request: Request):
             "versions": ["v3_0", "v2_0", "v1_0"]
         })
 
+_llms_txt = None
+@siibra_api.get("/llms.txt", include_in_schema=False)
+def get_llms_txt():
+    """Guidance for AI agents: prefer the `siibra` python library over the shared REST API."""
+    global _llms_txt
+    if _llms_txt is None:
+        with open(Path("static") / "llms.txt", "r") as fp:
+            _llms_txt = fp.read()
+    return PlainTextResponse(_llms_txt, media_type="text/markdown")
+
 siibra_api.mount("/static", StaticFiles(directory="static"), name="static")
 
 @siibra_api.get("/metrics", include_in_schema=False)
