@@ -308,6 +308,7 @@ jobs:
         MR_TITLE="${{ needs.setup-envvar.outputs.MR_TITLE }}"
 
         curl -fL -X POST \
+          --header "Accept: application/json" \
           --form "token=${{ secrets.GITLAB_TRIGGER_TOKEN }}" \
           --form "ref=main" \
           --form "variables[UPDATE_FILES]=$UPDATE_FILES" \
@@ -383,6 +384,7 @@ jobs:
         echo "UPDATE_FILES: $UPDATE_FILES"
 
         curl -fL -X POST \
+          --header "Accept: application/json" \
           --form "token=${{ secrets.GITLAB_TRIGGER_TOKEN }}" \
           --form "ref=main" \
           --form "variables[UPDATE_FILES]=$UPDATE_FILES" \

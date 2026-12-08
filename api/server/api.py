@@ -198,14 +198,10 @@ async def middleware_cache_response(request: Request, call_next):
     status_code_key = "status_code"
 
     if cached_value:
-        loaded_value = json.loads(cached_value)
-        if loaded_value.get("error"):
-            status_code = loaded_value.get(status_code_key, 500)
-        else:
-            status_code = 200
+        # only successful responses are cached, so a cache hit is always 200
         return Response(
             cached_value,
-            status_code=status_code,
+            status_code=200,
             headers={
                 "content-type": "application/json",
                 cache_header: "hit",

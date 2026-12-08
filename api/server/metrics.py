@@ -3,12 +3,18 @@ from fastapi.responses import PlainTextResponse
 from typing import Dict, Tuple, Callable
 from subprocess import run
 import os
+import time
 from pathlib import Path
 from collections import defaultdict
 from functools import wraps
 from api.siibra_api_config import ROLE, CELERY_CONFIG, NAME_SPACE, MONITOR_FIRSTLVL_DIR
 from api.common.timer import Cron
 from api.common import general_logger
+
+# Time-to-live for a single disk-usage checkup result. Each `du` is slow and
+# does not refresh in lockstep, so stale entries (e.g. a folder that was
+# removed, or a check that keeps failing) are trimmed once older than this.
+DU_TTL_SECONDS = 60 * 60
 
 def is_server(fn: Callable):
     @wraps(fn)
@@ -31,9 +37,24 @@ cron = Cron()
 class Singleton:
     """Timer singleton"""
     cached_metrics=None
-    cached_du: Dict[str, str] = {}
+    # folder_name -> (size_b, last_updated_epoch)
+    cached_du: Dict[str, Tuple[int, float]] = {}
     res_mtime: float = None
     cached_res_usage: Dict[str, Tuple[float, float]] = {}
+
+    @staticmethod
+    def trim_stale_du():
+        """Drop disk-usage entries whose last successful check is older than
+        DU_TTL_SECONDS, so stale results stop being exported."""
+        now = time.time()
+        stale = [
+            folder_name
+            for folder_name, (_, updated_at) in Singleton.cached_du.items()
+            if now - updated_at > DU_TTL_SECONDS
+        ]
+        for folder_name in stale:
+            del Singleton.cached_du[folder_name]
+            general_logger.info(f"Trimming stale disk-usage entry: {folder_name}")
 
     @staticmethod
     @cron.minutely
@@ -97,9 +118,11 @@ class Singleton:
             try:
                 result = run(["du", "-s", str(path_to_dir)], capture_output=True, text=True)
                 size_b, *_ = result.stdout.split("\t")
-                Singleton.cached_du[dir] = int(size_b)
+                Singleton.cached_du[dir] = (int(size_b), time.time())
             except Exception as e:
                 general_logger.warning(f"Failed to check du of {str(path_to_dir)}: {str(e)}")
+
+        Singleton.trim_stale_du()
 
     @staticmethod
     @cron.minutely
@@ -137,7 +160,8 @@ class Singleton:
                 "Bytes used by first level folders",
                 labelnames=("folder_name",),
                 **common_kwargs)
-        for folder_name, size_b in Singleton.cached_du.items():
+        Singleton.trim_stale_du()
+        for folder_name, (size_b, _) in Singleton.cached_du.items():
             du.labels(folder_name=folder_name).set(size_b)
 
         num_task_in_q_gauge = Gauge(f"num_task_in_q",
