@@ -13,6 +13,14 @@ def map_to_model(map: Map, super_model_dict={}, detail=False, **kwargs) -> MapMo
     Returns:
         MapModel
     """
+    aggregation = None
+
+    # catch older version of siibra-python, which does not yet implement aggregation
+    if hasattr(map, "aggregation") and map.aggregation:
+        aggregation = {
+            "id": map.aggregation.id,
+            "name": map.aggregation.name,
+        }
     return MapModel(
         **super_model_dict,
         species=str(map.species),
@@ -25,8 +33,5 @@ def map_to_model(map: Map, super_model_dict={}, detail=False, **kwargs) -> MapMo
         } if detail else {},
         volumes=[instance_to_model(v, detail=detail, **kwargs) for v in map.volumes] if detail else [],
         # affine=map.affine.tolist(),
-        aggregation={
-            "id": map.aggregation.id,
-            "name": map.aggregation.name,
-        } if map.aggregation else None
+        aggregation=aggregation
     )

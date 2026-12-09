@@ -63,27 +63,34 @@ def get_aggregate_features(
                 logger.warning(f"Error serialising {fid}. Skipping...")
                 logger.warning(e)
                 continue
+            
+        spatial_feature_ids = [
+            f_id
+            for p in _curated_mapping
+            if p.parcellation_id == parcellation_id
+            for f_id in p.spatial_feature_ids
+        ]
+
+        for fid in spatial_feature_ids:
+            try:
+                f = siibra.features.Feature.get_instance_by_id(fid)
+                if "deprecated" in f.name.lower():
+                    continue
+                if not region:
+                    return_arr.append(instance_to_model(f, detail=False))
+                    continue
+                if f.matches(region):
+                    return_arr.append(instance_to_model(f, detail=False))
+                    continue
+            except Exception as e:
+                logger.warning(f"Error serialising {fid}. Skipping...")
+                logger.warning(e)
+                continue
+
         return return_arr
     
     if space_id:
         return_arr = []
-
-        # TODO no aggregated features?
-
-        # bbox = f"[[-100,-100,-100],[100,100,100]]"
-        # features = get_geom_features(space_id, bbox)
-        # feature_ids = [item['name'] for item in features]
-        
-        # for fid in feature_ids:
-        #     try:
-        #         f = siibra.features.Feature.get_instance_by_id(fid)
-        #         if "deprecated" in f.name.lower():
-        #             continue
-        #         return_arr.append(instance_to_model(f, detail=False))
-        #     except Exception as e:
-        #         logger.warning(f"Error serialising {fid}. Skipping...")
-        #         logger.warning(e)
-        #         continue
         return return_arr
     
     raise InsufficientParameters("require at least parcellation_id or space_id")
