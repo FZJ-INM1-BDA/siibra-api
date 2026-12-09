@@ -104,13 +104,19 @@ def _get_all_features(
     region_id: str = None,
 ):
     import siibra
+    from siibra.features.tabular import (
+        BigBrainIntensityProfile,
+        GeneExpressions,
+        LayerwiseBigBrainIntensities
+    )
+    from siibra.features.dataset import EbrainsDataFeature
     from api.server.spatial.api import get_geom_features
-
+    
     blacklist = {
-        siibra.features.tabular.bigbrain_intensity_profile.BigBrainIntensityProfile,
-        siibra.features.tabular.gene_expression.GeneExpressions,
-        siibra.features.dataset.EbrainsDataFeature,
-        siibra.features.tabular.layerwise_bigbrain_intensities.LayerwiseBigBrainIntensities,
+        BigBrainIntensityProfile,
+        GeneExpressions,
+        EbrainsDataFeature,
+        LayerwiseBigBrainIntensities,
     }
 
     if parcellation_id and space_id:
@@ -123,7 +129,9 @@ def _get_all_features(
 
         basecls = siibra.features.Feature
         imgcls = siibra.features.image.volume_of_interest.image.Image
-        ftcls_noimg = set(basecls.SUBCLASSES[basecls]) - set(basecls.SUBCLASSES[imgcls]) - blacklist
+        leaf_cls = {k for k, v in basecls.SUBCLASSES.items() if len(v) == 1}
+        ftcls_noimg = leaf_cls - set(basecls.SUBCLASSES[imgcls]) - blacklist
+        # print("\n".join([f"- {cls.__name__}" for cls in ftcls_noimg]))
         features = siibra.features.get(concept, list(ftcls_noimg))
 
         features = [f for f in features if "deprecated" not in f.name.lower()]
