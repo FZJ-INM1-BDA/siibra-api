@@ -31,7 +31,7 @@ def map_to_model(map: Map, super_model_dict={}, detail=False, **kwargs) -> MapMo
             regionname: instance_to_model(mapindex, detail=detail, **kwargs)
             for regionname, mapindex in map._indices.items()
         } if detail else {},
-        volumes=[instance_to_model(v, detail=detail, **kwargs) for v in map.volumes] if detail else [],
+        volumes=[instance_to_model(v, detail=detail, **kwargs) for v in map.volumes],
         # affine=map.affine.tolist(),
         aggregation=aggregation
     )
