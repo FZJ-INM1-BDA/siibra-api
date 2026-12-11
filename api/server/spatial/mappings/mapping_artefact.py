@@ -189,7 +189,10 @@ class MappingArtefact:
             def write_geom_meta(*args):
                 bio = BytesIO(json.dumps(payload).encode())
                 bio.seek(0)
-                writable_bucket.upload(bio, self.geomsvc_metafname)
+                writable_bucket.upload(bio, self.geomsvc_metafname, headers={
+                    "content-type": "application/json",
+                    "cache-control": "no-cache"
+                })
 
             reqsess = requests.Session()
 

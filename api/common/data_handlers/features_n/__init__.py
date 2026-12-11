@@ -12,14 +12,20 @@ from api.siibra_api_config import ROLE
 from api.server.spatial.api import get_geom_features
 from api.common.logger import logger
 from api.siibra_api_config import SIIBRA_API_SHARED_DIR
-from .const import CuratedParcFeatureTuple, PaginatedRep
+from .const import CuratedParcFeatureTuple, CuratedSpaceFeatureTuple, PaginatedRep
 from .data import curated_list
 
 _curated_mapping = [
     CuratedParcFeatureTuple(
         parcellation_id=p.get("parcellation_id"),
         feature_ids=p.get("feature_ids"),
-        spatial_feature_ids=p.get("spatial_feature_ids"),
+        spatial_feature_ids=[
+            CuratedSpaceFeatureTuple(
+                space_id=item.get("space_id"),
+                feature_ids=item.get("feature_ids", [])
+            )
+            for item in p.get("spatial_feature_ids", [])
+        ],
     )
     for p in curated_list
 ]
@@ -35,40 +41,49 @@ def get_aggregate_features(
 ):
     import siibra
 
-    if parcellation_id and space_id:
-        raise AmbiguousParameters("both parcellation_id and space_id defined.")
+    if parcellation_id is None:
+        raise InsufficientParameters(f"parcellation_id must be defined")
 
-    if parcellation_id:
+    return_arr = []
         
-        return_arr = []
-        region = siibra.get_region(parcellation_id, region_id) if region_id else None
-        feature_ids = [
-            f_id
-            for p in _curated_mapping
-            if p.parcellation_id == parcellation_id
-            for f_id in p.feature_ids
-        ]
-        for fid in feature_ids:
-            try:
-                f = siibra.features.Feature.get_instance_by_id(fid)
-                if "deprecated" in f.name.lower():
-                    continue
-                if not region:
-                    return_arr.append(instance_to_model(f, detail=False))
-                    continue
-                if f.matches(region):
-                    return_arr.append(instance_to_model(f, detail=False))
-                    continue
-            except Exception as e:
-                logger.warning(f"Error serialising {fid}. Skipping...")
-                logger.warning(e)
+    region = siibra.get_region(parcellation_id, region_id) if region_id else None
+
+    filtered_curated_mapping = [
+        m
+        for m in _curated_mapping
+        if m.parcellation_id == parcellation_id
+    ]
+
+    feature_ids = [
+        f_id
+        for p in filtered_curated_mapping
+        for f_id in p.feature_ids
+    ]
+
+    for fid in feature_ids:
+        try:
+            f = siibra.features.Feature.get_instance_by_id(fid)
+            if "deprecated" in f.name.lower():
                 continue
-            
+            if not region:
+                return_arr.append(instance_to_model(f, detail=False))
+                continue
+            if f.matches(region):
+                return_arr.append(instance_to_model(f, detail=False))
+                continue
+        except Exception as e:
+            logger.warning(f"Error serialising {fid}. Skipping...")
+            logger.warning(e)
+            continue
+
+    if space_id:
+
         spatial_feature_ids = [
             f_id
-            for p in _curated_mapping
-            if p.parcellation_id == parcellation_id
-            for f_id in p.spatial_feature_ids
+            for p in filtered_curated_mapping
+            for group in p.spatial_feature_ids
+            if group.space_id == space_id
+            for f_id in group.feature_ids
         ]
 
         for fid in spatial_feature_ids:
@@ -87,13 +102,8 @@ def get_aggregate_features(
                 logger.warning(e)
                 continue
 
-        return return_arr
+    return return_arr
     
-    if space_id:
-        return_arr = []
-        return return_arr
-    
-    raise InsufficientParameters("require at least parcellation_id or space_id")
 
 joblibcache = Memory(Path(SIIBRA_API_SHARED_DIR), verbose=0)
 
