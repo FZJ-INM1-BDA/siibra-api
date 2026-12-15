@@ -17,3 +17,4 @@ opentelemetry-distro
 opentelemetry-exporter-otlp
 nebrains-tools
 ebrains-storage
+joblib
