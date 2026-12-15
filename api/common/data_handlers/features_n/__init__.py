@@ -7,7 +7,6 @@ from api.common import (
     InsufficientParameters,
     AmbiguousParameters,
 )
-from api.serialization.util import instance_to_model
 from api.siibra_api_config import ROLE
 from api.server.spatial.api import get_geom_features
 from api.common.logger import logger
@@ -40,6 +39,7 @@ def get_aggregate_features(
     **kwargs
 ):
     import siibra
+    from api.serialization.util import instance_to_model
 
     if parcellation_id is None:
         raise InsufficientParameters(f"parcellation_id must be defined")
@@ -121,6 +121,7 @@ def _get_all_features(
     )
     from siibra.features.dataset import EbrainsDataFeature
     from api.server.spatial.api import get_geom_features
+    from api.serialization.util import instance_to_model
     
     blacklist = {
         BigBrainIntensityProfile,
