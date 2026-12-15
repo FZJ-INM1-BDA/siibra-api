@@ -1,4 +1,5 @@
 from .redis import CacheGzipRedis, terminate as redis_terminate, on_startup as redis_on_startup
+from api.server.spatial import spatial_on_startup
 
 class DummyCache:
     """Dummystore to be used if no store is available."""
@@ -19,7 +20,10 @@ def get_instance():
 
 def on_startup():
     """On startup call"""
-    redis_on_startup()
+    acc = {}
+    acc = { **redis_on_startup() }
+    acc = { **spatial_on_startup() }
+    return acc
 
 def terminate():
     """On terminate call"""

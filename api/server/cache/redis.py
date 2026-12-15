@@ -153,6 +153,7 @@ def on_startup():
 
     CacheGzipRedis._timer = RepeatTimer(5, _heartbeat)
     CacheGzipRedis._timer.start()
+    return {}
 
 def terminate():
     """On terminate call"""

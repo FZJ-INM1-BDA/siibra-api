@@ -34,15 +34,6 @@ from ..siibra_api_config import GIT_HASH
 siibra_version_header = "x-siibra-api-version"
 
 
-# TODO lifespan not working properly. Fix and use lifespan in future
-# @asynccontextmanager
-# async def lifespan(app: FastAPI):
-#     on_startup()
-#     metrics_on_startup()
-#     yield
-#     terminate()
-#     metrics_on_terminate()
-
 siibra_api = FastAPI(
     title="siibra api",
     description="This is the REST api for siibra tools",
@@ -105,7 +96,15 @@ async def exception_other(request: Request, exc: Exception):
 
 # Versioning for api endpoints
 exception_handlers = siibra_api.exception_handlers
-siibra_api = VersionedFastAPI(siibra_api)
+
+
+def lifespan(app: FastAPI):
+    metrics_on_startup()
+    yield on_startup()
+    terminate()
+    metrics_on_terminate()
+
+siibra_api = VersionedFastAPI(siibra_api, lifespan=lifespan)
 
 
 # Allow Cors
@@ -408,20 +407,6 @@ def get_ready():
     
     TODO: implement me"""
     return "ready"
-
-
-# TODO lifespan not working properly. Fix and use lifespan in future
-@siibra_api.on_event("shutdown")
-def shutdown():
-    terminate()
-    metrics_on_terminate()
-    
-
-@siibra_api.on_event("startup")
-def startup():
-    on_startup()
-    metrics_on_startup()
-
 
 import logging
 class EndpointLoggingFilter(logging.Filter):

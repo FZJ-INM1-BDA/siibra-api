@@ -1,1 +1,1 @@
-from .api import router
+from .api import router, spatial_on_startup

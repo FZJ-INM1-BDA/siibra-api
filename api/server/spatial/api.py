@@ -1,17 +1,23 @@
 import json
 from enum import StrEnum
 from collections.abc import Sequence
+from typing import Annotated, NamedTuple
 
 import requests
-from fastapi import APIRouter
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import Response, StreamingResponse
 from fastapi.exceptions import HTTPException
 from fastapi_pagination import Page, paginate
 from fastapi.background import BackgroundTasks
+from nebrains.iam.client_credential import ClientCredentialsSession
+from ebrains_storage.bucket import Bucket
 
 from api.siibra_api_config import (
     SIIBRA_API_GEOMSVC_ENDPOINT,
     SIIBRA_API_SPATIAL_BACKEND,
+    SIIBRA_API_SA_CLIENTID,
+    SIIBRA_API_SA_CLIENTSECRET,
+    SIIBRA_API_PROXY_WHITELIST,
 )
 from .models import (
     GeomSvcModel,
@@ -151,14 +157,68 @@ def features(space_id: str, bbox: str) -> Page[GeomSvcModel]:
 
 
 @router.get("/geometry/{uuid:path}")
-def geometries(uuid: str, response: Response, background_tasks: BackgroundTasks) -> MetaResp:
+def geometries(
+    uuid: str, response: Response, background_tasks: BackgroundTasks
+) -> MetaResp:
     if "--" not in uuid:
         raise HTTPException(404)
-    response.headers['cache-control'] = 'no-cache'
+    response.headers["cache-control"] = "no-cache"
     mapping_uuid, mapping_artefact = uuid.split("--", maxsplit=1)
     try:
         art = MappingArtefact(uuid=mapping_uuid, artefact=mapping_artefact)
         return art.get_artefact_urls(background_tasks=background_tasks)
-        
+
     except KeyError as e:
         raise HTTPException(404) from e
+
+
+class ProxySessionTuple(NamedTuple):
+    cc: ClientCredentialsSession
+    dp_sess: requests.Session
+    rgw_sess: requests.Session
+
+
+def get_proxy_dep(request: Request) -> ProxySessionTuple:
+    return request.state.proxy_dep
+
+def spatial_on_startup():
+    
+    cc = ClientCredentialsSession(
+        SIIBRA_API_SA_CLIENTID, SIIBRA_API_SA_CLIENTSECRET, scope=["team"]
+    )
+    dp_sess = requests.Session()
+    rgw_sess = requests.Session()
+    t = ProxySessionTuple(cc=cc, dp_sess=dp_sess, rgw_sess=rgw_sess)
+    return { "proxy_dep": t }
+
+ProxyDep = Annotated[ProxySessionTuple, Depends(get_proxy_dep)]
+
+@router.get("/proxy/{fpath:path}", include_in_schema=False)
+def proxy(fpath: str, proxy_dep: ProxyDep):
+
+    token = proxy_dep.cc.get_token()
+
+    dp_sess = proxy_dep.dp_sess
+    rgw_sess= proxy_dep.rgw_sess
+
+    bucketname, *_rest = fpath.split("/", maxsplit=1)
+    rest_fpath = "/".join(_rest)
+    bucket_whitelist = (SIIBRA_API_PROXY_WHITELIST or "").split(",")
+
+    assert bucketname in bucket_whitelist, f"{bucketname} not in allow list"
+    resp = dp_sess.get(
+        f"https://data-proxy.ebrains.eu/api/v1/buckets/{bucketname}/{rest_fpath}",
+        params={"redirect": "False"},
+        headers={
+            "Authorization": f"Bearer {token}"
+        },
+    )
+    resp.raise_for_status()
+    url = resp.json()["url"]
+
+    upstream = rgw_sess.get(url, stream=True)
+    return StreamingResponse(
+        upstream.iter_content(chunk_size=1024),
+        status_code=upstream.status_code,
+        media_type=upstream.headers.get("content-type"),
+    )

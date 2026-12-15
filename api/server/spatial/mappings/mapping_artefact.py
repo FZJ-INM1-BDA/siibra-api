@@ -8,7 +8,7 @@ import json
 from ebrains_drive import BucketApiClient
 from ebrains_drive.bucket import Bucket
 from ebrains_drive.exceptions import DoesNotExist
-from ebrains_iam.client_credential import ClientCredentialsSession
+from nebrains.iam.client_credential import ClientCredentialsSession
 import requests
 from fastapi.background import BackgroundTasks
 from fastapi.exceptions import HTTPException
