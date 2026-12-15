@@ -26,8 +26,9 @@ from .const import (
     get_ts,
     MAPPING_TASKNAME_GEOMSVC_DATUM_FN,
     DATUM_FMT_KEY,
+    GEOMSVC_DATUM_NS,
 )
-from .mapping_data import uuid_to_mapping
+from .mapping_data import uuid_to_mapping, mapping_factories
 from .lock import lock_key
 from api.siibra_api_config import SIIBRA_API_SA_CLIENTID, SIIBRA_API_SA_CLIENTSECRET, SIIBRA_API_INGSVC_URL
 from api.common.logger import logger as general_logger
@@ -78,6 +79,13 @@ class MappingArtefact:
 
     @cached_property
     def _resolved_mapping(self):
+
+        # first check using factory
+        for factory in mapping_factories:
+            if mapping := factory(self.uuid, self.artefact):
+                return mapping
+        
+        # if not found, then go back to static mapping
         mapping_val = uuid_to_mapping[self.uuid]
 
         if resolved_artefact := mapping_val.path_alias_mapping.get(self.artefact):
@@ -230,7 +238,10 @@ class MappingArtefact:
                     bucketname,
                     destprefix,
                     {
-                        "https://schema.brainatlas.eu/apps.ebrains.eu/geom-svc/datum": datum
+                        GEOMSVC_DATUM_NS: {
+                            **datum,
+                            **self._resolved_mapping.use_wf.get(GEOMSVC_DATUM_NS, {})
+                        }
                     },
                 )
                 for wf in wfs

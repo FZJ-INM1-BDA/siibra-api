@@ -1,6 +1,7 @@
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, Callable
+import re
 
-from .const import Mapping, WfEnum, NUTIL_PARAM_KEY, NutilParam, DATUM_FMT_KEY
+from .const import Mapping, WfEnum, NUTIL_PARAM_KEY, NutilParam, DATUM_FMT_KEY, GEOMSVC_DATUM_NS
 from api.common.logger import logger as general_logger
 
 
@@ -552,3 +553,71 @@ for m in mapping_list:
     uuid_to_mapping[m.uuid] = m
     for alias in m.uuid_aliases:
         uuid_to_mapping[alias] = m
+
+MappingFactory = Callable[[str, str], Mapping|None]
+
+class BigBrainCorticalPatch:
+    SUB_PATTERN = re.compile(r"^sample-s(?P<sample_no>[0-9]{4})-+chunk-(?P<chunk_id>[0-9]{2})$")
+    ROOT_ID = "1f7d078d5c0c4bdbebb6a2569dbc7dc2"
+    @staticmethod
+    def parse(root_id: str, sub_id: str):
+        if root_id != BigBrainCorticalPatch.ROOT_ID:
+            return None
+        
+        if matched := BigBrainCorticalPatch.SUB_PATTERN.match(sub_id):
+
+            sample_no = matched.group("sample_no")
+            chunk_id = matched.group("chunk_id")
+            tsv_path = f"derivatives/cells/sub-01/micr/sub-01_sample-s{sample_no}_chunk-{chunk_id}_CellInstances.tsv"
+            return Mapping(
+                uuid=root_id,
+                base=f"https://gateway.brainatlas.eu/vis-deploy/public/sapi/v3_0/spatial/proxy/ebrains2-t13-layerwise-cortical-celldens/",
+                paths=[
+                    tsv_path
+                ],
+                path_alias_mapping={
+                    sub_id: tsv_path
+                },
+                use_wf={
+                    "default": WfEnum.TSV,
+                    DATUM_FMT_KEY: {
+                        "modality": "cell distribution"
+                    },
+                    GEOMSVC_DATUM_NS: {
+                        "passthrough": [
+                            {
+                                "id": f"{root_id}--{sub_id}-stacked",
+                                "modality": "bright field + layer segmentation",
+                                "format": "collection",
+                                "urls": [
+                                    {
+                                        "protocol": "neuroglancer-precomputed",
+                                        "id": f"{root_id}--{sub_id}-bright-field",
+                                        "label": "bright field",
+                                        "modality": "bright field",
+                                        "format": "multiresVolume",
+                                        "path": f"https://tiamat-webservice.apps.prod-jsccloud.ebrains.eu/precomputed/proxy/ebrains2-t13-layerwise-cortical-celldens/sourcedata/raw/sub-01/micr/sub-01_sample-s{sample_no}_chunk-{chunk_id}_BF.png",
+                                        "protocol": "neuroglancer-precomputed"
+                                    },
+                                    {
+                                        
+                                        "protocol": "neuroglancer-precomputed",
+                                        "id": f"{root_id}--{sub_id}-dseg",
+                                        "label": "bright field",
+                                        "modality": "layer segmentation",
+                                        "format": "multiresVolume",
+                                        "path": f"https://tiamat-webservice.apps.prod-jsccloud.ebrains.eu/precomputed/proxy/ebrains2-t13-layerwise-cortical-celldens/derivatives/layermaps/sub-01/micr/sub-01_sample-s{sample_no}_chunk-{chunk_id}_dseg.png",
+                                        "protocol": "neuroglancer-precomputed"
+                                    }
+                                    
+                                ]
+                            }
+                        ]
+                    }
+                }
+            )
+        return None
+
+mapping_factories: list[MappingFactory] = [
+    BigBrainCorticalPatch.parse
+]

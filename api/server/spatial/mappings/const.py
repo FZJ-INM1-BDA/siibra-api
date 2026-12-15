@@ -132,7 +132,7 @@ GEOMSVC_MAPPING_BUCKET_NAME = "reference-atlas-data"
 GEOMSVC_MAPPING_BUCKET_PATH = "geomsvc/v0/"
 GEOMSVC_MAPPING_BUCKET_PROGRESS = ".gomsvctask.log"
 GEOMSVC_SCHEMA_NS = "https://schema.brainatlas.eu/apps.ebrains.eu/geom-svc/directory"
-
+GEOMSVC_DATUM_NS = "https://schema.brainatlas.eu/apps.ebrains.eu/geom-svc/datum"
 
 MAPPING_TASKNAME_GEOMSVC_DATUM_FN: dict[str, Callable] = {}
 
