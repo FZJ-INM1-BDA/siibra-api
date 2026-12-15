@@ -16,3 +16,4 @@ prometheus-client<0.22.0
 opentelemetry-distro
 opentelemetry-exporter-otlp
 nebrains-tools
+ebrains-storage

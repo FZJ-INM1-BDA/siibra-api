@@ -5,9 +5,9 @@ from io import BytesIO
 from concurrent.futures import ThreadPoolExecutor
 import json
 
-from ebrains_drive import BucketApiClient
-from ebrains_drive.bucket import Bucket
-from ebrains_drive.exceptions import DoesNotExist
+from ebrains_storage import BucketApiClient
+from ebrains_storage.bucket import Bucket
+from ebrains_storage.exceptions import DoesNotExist
 from nebrains.iam.client_credential import ClientCredentialsSession
 import requests
 from fastapi.background import BackgroundTasks
