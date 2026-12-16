@@ -2,6 +2,8 @@ from . import core
 from . import features
 from . import compounds
 from . import vocabularies
+from . import features_n
+
 from .monkeypatch import monkeypatch_ngs
 
 from ...siibra_api_config import ROLE
