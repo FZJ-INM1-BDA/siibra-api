@@ -83,10 +83,11 @@ class MappingArtefact:
         # first check using factory
         for factory in mapping_factories:
             if mapping := factory(self.uuid, self.artefact):
-                return mapping
-        
-        # if not found, then go back to static mapping
-        mapping_val = uuid_to_mapping[self.uuid]
+                mapping_val = mapping
+                break
+        else:
+            # if not found, then go back to static mapping
+            mapping_val = uuid_to_mapping[self.uuid]
 
         if resolved_artefact := mapping_val.path_alias_mapping.get(self.artefact):
             self.artefact = resolved_artefact
@@ -174,6 +175,7 @@ class MappingArtefact:
             GEOMSVC_SCHEMA_NS: {
                 "ingArtfactsUrls": urls,
                 "ingArtfactsUrls.log": f"{baseurl}/{meta_log_fname}",
+                **self._resolved_mapping.use_wf.get(GEOMSVC_DATUM_NS, {})
             },
         }
 
@@ -238,10 +240,7 @@ class MappingArtefact:
                     bucketname,
                     destprefix,
                     {
-                        GEOMSVC_DATUM_NS: {
-                            **datum,
-                            **self._resolved_mapping.use_wf.get(GEOMSVC_DATUM_NS, {})
-                        }
+                        GEOMSVC_DATUM_NS: datum
                     },
                 )
                 for wf in wfs

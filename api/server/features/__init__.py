@@ -1,7 +1,7 @@
 from fastapi_pagination import paginate, Page
 from fastapi_versioning import version
 from fastapi.exceptions import HTTPException
-from fastapi import Request, APIRouter
+from fastapi import Request, APIRouter, Response, BackgroundTasks
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Union, Optional, List
@@ -35,6 +35,7 @@ from api.models.features.dataset.ebrains import (
 )
 from api.common.exceptions import NotFound
 from api.server.util import SapiCustomRoute
+from api.server.spatial import api as spatial_api
 from new_api.data_handlers.features import find_spatial_features
 from .util import wrap_feature_category
 from typing import List, Dict
@@ -347,6 +348,13 @@ async def get_single_feature_plot(feature_id: str, request: Request, func, templ
         raise HTTPException(404, detail=str(e))
     except Exception as e:
         raise HTTPException(500, detail=str(e))
+
+@router.get("/{feature_id:lazy_path}/resources", description="""
+Get resources from feature
+""")
+def get_single_feature_resources(feature_id: str, response: Response, background_tasks: BackgroundTasks) -> spatial_api.MetaResp:
+    return spatial_api.geometries(feature_id, response, background_tasks)
+
 
 @router.get("/{feature_id:lazy_path}/download", description="""
 Get a zip archive of the downloadables from a feature.

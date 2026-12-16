@@ -571,6 +571,7 @@ class BigBrainCorticalPatch:
             tsv_path = f"derivatives/cells/sub-01/micr/sub-01_sample-s{sample_no}_chunk-{chunk_id}_CellInstances.tsv"
             return Mapping(
                 uuid=root_id,
+                uuid_aliases=[],
                 base=f"https://gateway.brainatlas.eu/vis-deploy/public/sapi/v3_0/spatial/proxy/ebrains2-t13-layerwise-cortical-celldens/",
                 paths=[
                     tsv_path
@@ -597,7 +598,6 @@ class BigBrainCorticalPatch:
                                         "modality": "bright field",
                                         "format": "multiresVolume",
                                         "path": f"https://tiamat-webservice.apps.prod-jsccloud.ebrains.eu/precomputed/proxy/ebrains2-t13-layerwise-cortical-celldens/sourcedata/raw/sub-01/micr/sub-01_sample-s{sample_no}_chunk-{chunk_id}_BF.png",
-                                        "protocol": "neuroglancer-precomputed"
                                     },
                                     {
                                         
@@ -607,7 +607,6 @@ class BigBrainCorticalPatch:
                                         "modality": "layer segmentation",
                                         "format": "multiresVolume",
                                         "path": f"https://tiamat-webservice.apps.prod-jsccloud.ebrains.eu/precomputed/proxy/ebrains2-t13-layerwise-cortical-celldens/derivatives/layermaps/sub-01/micr/sub-01_sample-s{sample_no}_chunk-{chunk_id}_dseg.png",
-                                        "protocol": "neuroglancer-precomputed"
                                     }
                                     
                                 ]

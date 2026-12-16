@@ -213,9 +213,22 @@ def get_datum_nutil_tsv(*args, modality=None, **kwargs):
 
 DATUM_FMT_KEY = "_datum_fmt_key"
 
+class DatumDict(TypedDict):
+    id: str
+    protocol: str
+    label: str
+    modality: str
+    format: str
+    path: str
+
+class DatumCollection(TypedDict):
+    id: str
+    modality: str
+    format: Literal["collection"]
+    urls: list[DatumDict]
 
 GeomSvcMetaResp = TypedDict(
-    "GeomSvcMetaResp", {"ingArtfactsUrls": list[str], "ingArtfactsUrls.log": str}
+    "GeomSvcMetaResp", {"ingArtfactsUrls": list[str], "ingArtfactsUrls.log": str, "passthrough": Optional[list[DatumCollection]]}
 )
 
 MetaResp = TypedDict("MetaResp", {"version": str, GEOMSVC_SCHEMA_NS: GeomSvcMetaResp})
