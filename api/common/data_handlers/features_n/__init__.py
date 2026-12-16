@@ -103,8 +103,12 @@ def get_aggregate_features(
                 logger.warning(f"Error serialising {fid}. Skipping...")
                 logger.warning(e)
                 continue
+    
+    jsonified = [
+        item.dict() for item in return_arr
+    ]
 
-    return return_arr
+    return jsonified
     
 
 joblibcache = Memory(Path(SIIBRA_API_SHARED_DIR), verbose=0)
