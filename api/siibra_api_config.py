@@ -71,6 +71,10 @@ _queues = [
     "features",
     "volumes",
     "compounds",
+
+    # TODO need to fix this before pushing to staging
+    # **may** need a dedicated worker for feature_n
+    "features_n",
     # "vocabularies",
 ]
 
