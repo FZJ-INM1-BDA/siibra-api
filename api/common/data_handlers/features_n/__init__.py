@@ -1,6 +1,9 @@
 from pathlib import Path
+import json
+from enum import StrEnum
 
 from joblib import Memory
+import requests
 
 from api.common import (
     data_decorator,
@@ -8,9 +11,8 @@ from api.common import (
     AmbiguousParameters,
 )
 from api.siibra_api_config import ROLE
-from api.server.spatial.api import get_geom_features
 from api.common.logger import logger
-from api.siibra_api_config import SIIBRA_API_SHARED_DIR
+from api.siibra_api_config import SIIBRA_API_SHARED_DIR, SIIBRA_API_GEOMSVC_ENDPOINT
 from .const import CuratedParcFeatureTuple, CuratedSpaceFeatureTuple, PaginatedRep
 from .data import curated_list
 
@@ -107,6 +109,67 @@ def get_aggregate_features(
 
 joblibcache = Memory(Path(SIIBRA_API_SHARED_DIR), verbose=0)
 
+
+class SpaceIDS(StrEnum):
+    MNI152 = "minds/core/referencespace/v1.0.0/dafcffc5-4826-4bf1-8ff6-46b8a31ff8e2"
+    COLIN27 = "minds/core/referencespace/v1.0.0/7f39f7be-445b-47c0-9791-e971c0b6d992"
+    BIGBRAIN = "minds/core/referencespace/v1.0.0/a1655b99-82f1-420f-a3c2-fe80fd4c8588"
+    MARMOSET = "nencki/nm/referencespace/v1.0.0/MARMOSET_NM_NISSL_2020"
+    MEBRAINS = "minds/core/referencespace/v1.0.0/MEBRAINS"
+    ALLENCCFV3 = "minds/core/referencespace/v1.0.0/265d32a0-3d84-40a5-926f-bf89f68212b9"
+    WAXHOLM = "minds/core/referencespace/v1.0.0/d5717c4a-0fa1-46e6-918c-b8003069ade8"
+
+
+_space_id_enum = {
+    SpaceIDS.WAXHOLM: "waxholm_rat",
+    SpaceIDS.ALLENCCFV3: "allenccf_v3",
+    SpaceIDS.MNI152: "icbm152_nonlin_asym_2009c",
+    SpaceIDS.BIGBRAIN: "bigbrain",
+    SpaceIDS.MARMOSET: "marmoset",
+    SpaceIDS.MEBRAINS: "mebrains",
+}
+
+
+def _iter_all(url: str, params: dict = None):
+    sess = requests.Session()
+    size = 50
+    page = 1
+    while True:
+        resp = sess.get(
+            url,
+            params={
+                **(params or {}),
+                "page": page,
+                "size": size,
+            },
+        )
+        resp.raise_for_status()
+        items: list = resp.json()["items"]
+        if len(items) == 0:
+            break
+        yield from items
+        page += 1
+
+def _get_geom_features(space_id: str, bbox: str):
+    loaded_bbox = json.loads(bbox)
+    bbox_min = ",".join([str(v) for v in loaded_bbox[0]])
+    bbox_max = ",".join([str(v) for v in loaded_bbox[1]])
+
+    if space_enum := _space_id_enum.get(space_id):
+        # https://geom-svc.apps.ebrains.eu/spaces/bigbrain?bbox_min=-100%2C-100%2C-100&bbox_max=100%2C100%2C100&page=1&size=50
+        url = f"{SIIBRA_API_GEOMSVC_ENDPOINT}/spaces/{space_enum}"
+
+        result = _iter_all(
+            url,
+            params={
+                "bbox_min": bbox_min,
+                "bbox_max": bbox_max,
+            },
+        )
+        return result
+    else:
+        return []
+
 @joblibcache.cache()
 def _get_all_features(
     space_id: str = None,
@@ -120,7 +183,6 @@ def _get_all_features(
         LayerwiseBigBrainIntensities
     )
     from siibra.features.dataset import EbrainsDataFeature
-    from api.server.spatial.api import get_geom_features
     from api.serialization.util import instance_to_model
     
     blacklist = {
@@ -151,7 +213,7 @@ def _get_all_features(
     
     if space_id:
         bbox = f"[[-100,-100,-100],[100,100,100]]"
-        features = get_geom_features(space_id, bbox)
+        features = _get_geom_features(space_id, bbox)
         feature_ids = [item['name'] for item in features]
         
         return_arr = []
