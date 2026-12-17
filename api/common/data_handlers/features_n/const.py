@@ -1,4 +1,4 @@
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, TypedDict
 
 class CuratedSpaceFeatureTuple(NamedTuple):
     space_id: str
@@ -12,7 +12,7 @@ class CuratedParcFeatureTuple(NamedTuple):
     spatial_feature_ids: list[CuratedSpaceFeatureTuple]
 
 
-class PaginatedRep(NamedTuple):
+class PaginatedRep(TypedDict):
     total: int
     offset: int
     count: int

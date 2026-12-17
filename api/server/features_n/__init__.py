@@ -30,8 +30,8 @@ def get_all_features(
     
     result = func(parcellation_id=parcellation_id, space_id=space_id, region_id=region_id, offset=raw.offset, count=raw.limit)
     return create_page(
-        result.items,
-        total=result.total,
+        result["items"],
+        total=result["total"],
         params=params
     )
 
