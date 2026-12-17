@@ -259,4 +259,4 @@ def handle_get_all_features(
             count=count,
             items=wanted_features
         )
-    return features
+    return PaginatedRep(total=len(features), items=features, count=None, offset=None)
